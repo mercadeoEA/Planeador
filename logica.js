@@ -29,6 +29,7 @@ function entender(s){
   const saca=(re,f)=>{const m=r.match(new RegExp('(?<![\\p{L}\\d])(?:'+re+')(?![\\p{L}\\d])','iu'));if(!m||f(m)===false)return false;r=r.slice(0,m.index)+' '+r.slice(m.index+m[0].length);return true};
   const D='(domingo|lunes|martes|mi[ée]rcoles|jueves|viernes|s[áa]bado)s?';
   saca('#([\\p{L}\\d_-]+)',m=>{const x=norm(m[1].replace(/_/g,''));o.area=proys().find(p=>norm(p).replace(/\s/g,'').startsWith(x))||may(m[1].replace(/_/g,' '))});
+  saca('@([\\p{L}\\d_-]+)',m=>{const x=norm(m[1].replace(/_/g,' ')),e=[...estados().map(y=>y.n)].find(n=>norm(n).includes(x));if(!e)return false;o.estado=e});
   saca('p([1-4])',m=>{o.pri=+m[1]});
   saca('(?:por )?(\\d{1,3}) ?min(?:utos?)?',m=>{o.min=Math.min(240,+m[1])});
   saca('de lunes a viernes|(?:cada|todos los) d[ií]as? h[áa]bil(?:es)?',()=>{o.rep='hab'})
@@ -133,14 +134,14 @@ const pSubs=()=>{$('subs').innerHTML=subs.map((s,i)=>`<div class="sb ${s.ok?'si'
 function abrir(id,pre){
   const t=id?una(id):{...NUEVA(),...pre};if(!t)return;editId=id||null;base=t;tocado={};auto=!id;subs=(t.subs||[]).map(s=>({...s}));
   opciones(t.area);opE(t.hecha?FIN:t.estado);for(const c of['t','quien','paso','fecha','hora','nota'])$('f-'+c).value=t[c]||'';$('f-rep').value=t.rep||'no';$('f-pri').value=+t.pri||0;$('f-min').value=t.min||'';$('f-sub').value='';
-  $('f-err').textContent='';$('lee').hidden=true;$('f-b').hidden=$('ex').hidden=!id;$('gu').textContent=id?'Guardar':'Agregar';$('op').open=!!id;pSubs();chips();verQ();$('ed').showModal();$('ed').scrollTop=0;if(!id)$('f-t').focus();else $('f-x').focus({preventScroll:true});
+  $('f-err').textContent='';$('lee').hidden=true;$('f-b').hidden=$('ex').hidden=!id;$('f-l').hidden=!!id;$('gu').textContent=id?'Guardar':'Agregar';$('op').open=!!id;pSubs();chips();verQ();$('ed').showModal();$('ed').scrollTop=0;if(!id)$('f-t').focus();else $('f-x').focus({preventScroll:true});
 }
-const CAMP={fecha:'fecha',hora:'hora',area:'area',pri:'pri',rep:'rep',min:'min'};
+const CAMP={estado:'estado',fecha:'fecha',hora:'hora',area:'area',pri:'pri',rep:'rep',min:'min'};
 function leerTexto(){
   if(editId)return;const s=$('f-t').value,o=auto&&s.trim()?entender(s):{t:s.trim()};
   for(const c in CAMP)if(!tocado[c]){const x=o[c]??base[c];if(c==='area')opciones(x);else $('f-'+c).value=x||(c==='pri'?0:c==='rep'?'no':'')}
   chips();verQ();const hay=Object.keys(o).length>1;$('lee').hidden=!hay;
-  if(hay){const c=campos();$('lee').innerHTML=`<b>${esc(o.t)}</b> · ${[c.fecha&&cuando(c.fecha),c.hora&&h12(c.hora),c.area!==SIN&&c.area,c.pri&&URG[c.pri],REP[c.rep],c.min&&c.min+' min'].filter(Boolean).map(esc).join(' · ')}<button type="button" id="tal">Dejar el texto tal cual</button>`}
+  if(hay){const c=campos();$('lee').innerHTML=`<b>${esc(o.t)}</b> · ${[c.fecha&&cuando(c.fecha),c.hora&&h12(c.hora),c.area!==SIN&&c.area,c.pri&&URG[c.pri],c.estado,REP[c.rep],c.min&&c.min+' min'].filter(Boolean).map(esc).join(' · ')}<button type="button" id="tal">Dejar el texto tal cual</button>`}
 }
 const campos=()=>({t:!editId&&auto&&$('f-t').value.trim()?entender($('f-t').value).t:$('f-t').value.trim(),paso:$('f-paso').value.trim(),nota:$('f-nota').value.trim(),area:$('f-area').value||SIN,pri:+$('f-pri').value||0,quien:$('f-pri').value==='3'?$('f-quien').value.trim():'',estado:$('f-estado').value,min:Math.min(240,Math.max(0,Math.round(+$('f-min').value||0))),fecha:$('f-fecha').value||($('f-hora').value||$('f-rep').value!=='no'?HOY():''),hora:$('f-hora').value,rep:$('f-rep').value,subs});
 $('f-t').oninput=leerTexto;
@@ -159,6 +160,25 @@ $('f-b').onclick=async()=>{const id=editId,c=cuerpo(una(id)||{});if(await guarda
 $('f-top').onclick=async()=>{const id=editId;if(await upd(id,{...campos(),estado:'',fecha:HOY(),hora:'',top:Date.now()})){$('ed').close();location.hash='hoy'}};
 $('f-foco').onclick=async()=>{const id=editId;const c=campos();if(c.estado===FIN)c.estado='';if(await upd(id,c)){$('ed').close();enfocar(id)}};
 $('f-cal').onclick=()=>{$('f-cal').href=enlaceCal(campos())};
+
+/* ---------- Pegar varias y enlaces ---------- */
+const lineas=x=>x.split(/\r?\n/).map(l=>l.replace(/^\s*(?:[-*•]|\d{1,2}[.)])\s+/,'').replace(/^\[[ x]?\]\s*/i,'').trim().slice(0,200)).filter(Boolean).slice(0,100);
+const deLinea=l=>{const o={...NUEVA(),...entender(l)};if(o.rep==='mes')o.diaMes=dia(o.fecha).getDate();return o};
+function verLista(){const x=lineas($('l-t').value).map(deLinea);$('l-v').innerHTML=x.map(t=>{const m=[t.fecha&&cuando(t.fecha),t.hora&&h12(t.hora),REP[t.rep]].filter(Boolean).join(' · ')||'sin fecha';return`<div class="lv"><b>${esc(t.t)}</b><small>${esc(m)}</small>${sellos(t)}</div>`}).join('');$('l-g').textContent=x.length>1?`Agregar ${x.length} tareas`:'Agregar';$('l-g').disabled=!x.length}
+function abrirLista(x=''){$('l-t').value=x;$('l-e').textContent='';verLista();if(!$('ld').open)$('ld').showModal();$('ld').scrollTop=0}
+$('l-t').oninput=verLista;$('l-x').onclick=()=>$('ld').close();
+$('f-l').onclick=()=>{const x=$('f-t').value;$('ed').close();abrirLista(x);$('l-t').focus()};
+$('f-t').addEventListener('paste',e=>{const x=e.clipboardData?.getData('text')||'';if(!editId&&lineas(x).length>1){e.preventDefault();const y=$('f-t').value.trim();$('ed').close();abrirLista((y?y+'\n':'')+x)}});
+$('lf').onsubmit=async e=>{e.preventDefault();const x=lineas($('l-t').value).map(deLinea),ids=[];if(!x.length)return;
+  for(const[i,t]of x.entries()){const r=db.collection('tareas').doc();if(!await guardar(()=>r.set({...t,ord:Date.now()+i,top:0,hecha:'',sig:'',creada:ahora()}))){$('l-e').textContent=`Se guardaron ${i} de ${x.length}. Revisa el espacio del celular.`;$('l-t').value=lineas($('l-t').value).slice(i).join('\n');return verLista()}ids.push(r.id)}
+  $('ld').close();toast(x.length>1?`Agregadas ${x.length} tareas`:'Tarea agregada',async()=>{for(const id of ids)await guardar(()=>ref(id).delete())})};
+// Enlace: .../#nueva/texto  Lo que va después de # no se envía a internet. Siempre pide confirmar.
+function entrada(){
+  const m=location.hash.match(/^#nueva\/([\s\S]+)/);if(!m||!db)return;let x='';try{x=decodeURIComponent(m[1])}catch{}
+  history.replaceState(null,'','#hoy');pintar();const l=lineas(x);if(!l.length)return;
+  if(l.length>1||$('ed').open||$('ld').open)abrirLista($('ld').open&&$('l-t').value.trim()?$('l-t').value.trim()+'\n'+l.join('\n'):l.join('\n'));
+  else{abrir(null,{});$('f-t').value=l[0];leerTexto();$('gu').focus()}
+}
 
 /* ---------- Proyectos: crear, renombrar, borrar ---------- */
 let tipo='p';
@@ -193,8 +213,8 @@ $('v').addEventListener('click',async e=>{const x=e.target.closest('[data-a],[da
 $('v').addEventListener('toggle',e=>{if(e.target.id==='resto')todo=e.target.open},true);
 $('mas').onclick=()=>{const[v,p]=ruta();abrir(null,v==='hoy'?{fecha:HOY()}:v==='proyecto'?{area:p}:v==='estado'?{estado:p}:v==='urgencia'?{pri:+p}:{})};
 $('lupa').onclick=()=>{location.hash='buscar'};$('atras').onclick=()=>{location.hash=ruta()[0]==='buscar'?'hoy':'proyectos'};$('q').oninput=pintar;
-addEventListener('hashchange',()=>{pintar();scrollTo(0,0);if(ruta()[0]==='buscar')$('q').focus()});
-const revisar=()=>{if(pintado!==HOY()&&!$('ed').open)pintar()};setInterval(revisar,30000);document.addEventListener('visibilitychange',revisar);
+addEventListener('hashchange',()=>{pintar();entrada();scrollTo(0,0);if(ruta()[0]==='buscar')$('q').focus()});
+const revisar=()=>{if(pintado!==HOY()&&!$('ed').open&&!$('ld').open)pintar()};setInterval(revisar,30000);document.addEventListener('visibilitychange',revisar);
 
 /* ---------- Copia ---------- */
 $('cg').onclick=async()=>{
@@ -205,6 +225,6 @@ $('cr').onclick=()=>$('ca').click();
 $('ca').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const x=await f.text(),n=copia.recuperar(x),{proyectos:p,estados:g}=JSON.parse(x);if(Array.isArray(g)){const l=estados();ls.set('planeador-estados',[...g.filter(e=>e&&typeof e.n==='string'),...l.filter(e=>!g.some(y=>y?.n===e.n))])}if(Array.isArray(p))ls.set('planeador-proyectos',[...new Set([...proys(),...p.filter(y=>typeof y==='string')])]);pintar();toast('Tareas recuperadas: '+n)}catch{toast('Ese archivo no es una copia del planeador.')}};
 
 navigator.serviceWorker?.register('sw.js').catch(()=>{});navigator.storage?.persist?.().catch(()=>{});
-(async()=>{try{db=await window.claude.use('db');db.collection('tareas').onSnapshot(s=>{T=s.docs.map(d=>({...d.data(),id:d.id}));pintar()});const f=ls.get('foco');if(f?.id&&una(f.id))abrirFoco(f)}catch{$('v').innerHTML=vac('No pude abrir tus tareas','Cierra la app y vuelve a abrirla. Tus datos no se han borrado.')}})();
+(async()=>{try{db=await window.claude.use('db');db.collection('tareas').onSnapshot(s=>{T=s.docs.map(d=>({...d.data(),id:d.id}));pintar()});const f=ls.get('foco');if(f?.id&&una(f.id))abrirFoco(f);entrada()}catch{$('v').innerHTML=vac('No pude abrir tus tareas','Cierra la app y vuelve a abrirla. Tus datos no se han borrado.')}})();
 window.__p={entender,siguiente,enlaceCal};
 }

@@ -36,6 +36,7 @@ header .in{display:flex;align-items:center;gap:8px}header .in>div{flex:1}header 
 .es{display:inline-block;font-style:normal;font-weight:600;font-size:13px;color:var(--ink);background:color-mix(in srgb,var(--c) 32%,var(--bg));border-radius:8px;padding:2px 8px;margin:4px 4px 0 0}
 .ss{display:block}
 #cha button{display:flex;align-items:center;gap:8px}
+.lv{padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.lv small{display:block;color:var(--soft);font-size:14px}
 .uno .es{background:#fff8;color:#123536}
 .uno{background:var(--sun);color:#123536;border-radius:20px;padding:20px;margin-top:16px}.uno h2{font-size:27px;margin:4px 0 8px}.uno .row{margin-top:16px}.uno button{border-color:#12353666}.uno .pri{background:#123536;color:#fff}
 .seg{margin-top:16px}.seg button{padding:6px 12px}.seg button[aria-pressed=true],.ch button[aria-pressed=true]{background:var(--btn);color:var(--btnink)}
@@ -76,9 +77,12 @@ a.cal{color:inherit;font-weight:600;display:inline-flex;align-items:center;min-h
 <label style="margin-top:12px">Nota<textarea id="f-nota" rows="3" maxlength="4000"></textarea></label>
 </details>
 <p id="f-err" class="soft" role="alert"></p>
-<div class="row" style="margin-top:14px"><button class="pri" id="gu">Guardar</button><button type="button" id="f-x">Cancelar</button><button type="button" id="f-b" style="margin-left:auto">Borrar</button></div>
+<div class="row" style="margin-top:14px"><button class="pri" id="gu">Guardar</button><button type="button" id="f-x">Cancelar</button><button type="button" class="txt" id="f-l">Pegar varias</button><button type="button" id="f-b" style="margin-left:auto">Borrar</button></div>
 <div class="row" id="ex"><button type="button" class="txt" id="f-foco">Enfocarme</button><button type="button" class="txt" id="f-top">Poner primero hoy</button><a class="cal" id="f-cal" target="_blank" rel="noopener" href="https://calendar.google.com/">Avisarme con Google Calendar</a></div>
 </form></dialog>
+<dialog id="ld" aria-label="Pegar lista"><form id="lf"><h2>Pegar lista</h2><p class="soft" style="margin:4px 0 12px">Una tarea por línea. Revisa abajo cómo quedan antes de agregarlas.</p>
+<textarea id="l-t" rows="5" aria-label="Lista de tareas" placeholder="Llamar al proveedor mañana 3 pm #estela p1"></textarea><div id="l-v"></div><p id="l-e" class="soft" role="alert"></p>
+<div class="row" style="margin-top:14px"><button class="pri" id="l-g">Agregar</button><button type="button" id="l-x">Cancelar</button></div></form></dialog>
 <dialog id="pd" aria-label="Lista"><form id="pf"><label><span id="p-l"></span><input id="p-n" maxlength="40" required autocomplete="off"></label><label id="p-pl" style="display:flex;gap:10px;align-items:center;margin-top:10px"><input id="p-p" type="checkbox" style="width:24px;min-height:24px;margin:0">En pausa: no me la pongas de primera</label><p id="p-e" class="soft" role="alert"></p><div class="row" style="margin-top:14px"><button class="pri">Guardar</button><button type="button" id="p-x">Cancelar</button><button type="button" id="p-b" style="margin-left:auto">Borrar</button></div></form></dialog>
 <div id="foco" role="dialog" aria-modal="true" aria-label="Modo enfoque" hidden><h2 id="fq"></h2><p id="fp"></p><div id="reloj" role="timer"></div><div class="row" style="justify-content:center"><button class="pri" id="fl">Terminé</button><button id="fz">Pausar</button><button id="fm">+5 minutos</button><button id="fs">Salir</button></div></div>
 <div id="toast" role="status" hidden><span id="tm"></span><button id="tu">Deshacer</button></div>
